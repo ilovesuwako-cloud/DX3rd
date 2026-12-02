@@ -32,7 +32,7 @@ if(strategy)roll(['ウォーリーダー','知力B',1],'ウォーリーダー先
 roll(['先制判定'],'先制判定');
 roll(['魔物知識'],'魔物知識');
 if(value['レンジャー']>0)commands.push('','### ■薬草','k10[13]+{薬草} 【救命草】','k0[13]+{薬草} 【魔香草】');
-commands.push('','＊＊＊抵抗・戦利品＊＊＊','2d+{生命抵抗} 【生命抵抗】','2d+{精神抵抗} 【精神抵抗】','2d+{戦利品} 【戦利品決定】','2d+('+num(raw['defenseTotal'+defense+'Eva'])+'+{回避}) 【回避判定】');
+commands.push('','＊＊＊抵抗・戦利品＊＊＊','2d+{生命抵抗} 【生命抵抗】','2d+{精神抵抗} 【精神抵抗】','2d+{冒険者}+{生命力B}>=(0-{HP}) 【生死判定／HP0以下で使用・1ゾロは達成値0として確認】','2d+{戦利品} 【戦利品決定】','2d+('+num(raw['defenseTotal'+defense+'Eva'])+'+{回避}) 【回避判定】');
 const usableMagic=magic.filter(([l,k])=>num(raw['lv'+k])>0||(k==='Wiz'&&value[l]>0));
 if(usableMagic.length)commands.push('','### ■魔法系',...usableMagic.map(([l,k])=>'2d+('+num(raw['magicPower'+k])+'+{魔力修正}) 【'+l+'／行使判定】'));
 for(const spell of spells){
