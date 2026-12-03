@@ -16,23 +16,23 @@ const hasReduction=entry&&Object.entries(raw).some(([key,value])=>/^combatFeatsL
 if(!hasReduction||!/^\d+$/.test(text))return {value:text,reduced:false};
 const n=Number(text);return {value:String(n===0?0:Math.max(1,n-1)),reduced:n>1};
 }
-const abilities=[['器用B','Dex'],['敏捷B','Agi'],['筋力B','Str'],['生命B','Vit'],['知力B','Int'],['精神B','Mnd']];
+const abilities=[['器用度','Dex'],['敏捷度','Agi'],['筋力','Str'],['生命力','Vit'],['知力','Int'],['精神力','Mnd']];
 function build(raw,weapon=1,defense=1,loot=0,spells=[],style={}){
 const statuses=Object.assign({},...(raw.unitStatus||[]));
 const pair=(label,fallback)=>{const a=String(statuses[label]??fallback??0).split('/');return {label,value:num(a[0]),max:num(a[1]??fallback??a[0])};};
-const params=[['魔物知識',num(raw.monsterLore)],['先制判定',num(raw.initiative)],['生命抵抗',num(raw.vitResistTotal)],['精神抵抗',num(raw.mndResistTotal)],...abilities.map(([l,k])=>[l,num(raw['bonus'+k])]),...classes.filter(([l,k])=>num(raw['lv'+k])>0).map(([l,k])=>[l,num(raw['lv'+k])]),...magic.filter(([l,k])=>num(raw['lv'+k])>0||(k==='Wiz'&&num(raw.magicPowerWiz)>0)).map(([l,k])=>[l,num(raw['magicPower'+k])]),['冒険者',num(raw.level)],['戦利品',num(loot)],['魔力修正',0],...(num(raw.lvRan)>0?[['薬草',num(raw.lvRan)+num(raw.bonusDex)]]:[])];
+const params=[['魔物知識',num(raw.monsterLore)],['先制判定',num(raw.initiative)],['生命抵抗',num(raw.vitResistTotal)],['精神抵抗',num(raw.mndResistTotal)],...abilities.map(([l,k])=>[l,num(raw['stt'+k])]),...abilities.map(([l,k],i)=>[l+'増強',num(raw['sttAddTotal'+'ABCDEF'[i]])]),...classes.filter(([l,k])=>num(raw['lv'+k])>0).map(([l,k])=>[l,num(raw['lv'+k])]),...magic.filter(([l,k])=>num(raw['lv'+k])>0||(k==='Wiz'&&num(raw.magicPowerWiz)>0)).map(([l,k])=>[l,num(raw['magicPower'+k])]),['冒険者',num(raw.level)],['戦利品',num(loot)],['魔力修正',0],...(num(raw.lvRan)>0?[['薬草',num(raw.lvRan)+num(raw.bonusDex)]]:[])];
 const value=Object.fromEntries(params),commands=[':HP-',':HP+',':MP-',':MP+','','### ■非戦闘系・魔物知識'];
-const roll=(parts,label)=>commands.push('2d+'+parts.map(p=>typeof p==='number'?p:'{'+p+'}').join('+')+' 【'+label+'】');
-for(const [b,label] of abilities.map(([b])=>[b,b.replace(/B$/,'')]))roll(['冒険者',b],'冒険者＋'+label);
-const checks=[['スカウト',[['器用B','技巧'],['敏捷B','運動'],['知力B','観察']]],['レンジャー',[['器用B','技巧'],['敏捷B','運動'],['知力B','観察']]],['セージ',[['知力B','知識']]],['バード',[['知力B','見識']]],['アルケミスト',[['知力B','知識']]],['ライダー',[['器用B','技巧'],['敏捷B','運動'],['知力B','観察'],['知力B','知識']]],['ジオマンサー',[['知力B','観察']]],['ウォーリーダー',[['敏捷B','先制']]]];
+const roll=(parts,label)=>commands.push('2d+'+parts.map(p=>typeof p==='number'?p:abilities.some(([l])=>l===p)?'(({'+p+'}+{'+p+'増強})/6)':'{'+p+'}').join('+')+' 【'+label+'】');
+for(const [b,label] of abilities.map(([b])=>[b,b.replace(/度$|力$/,'')]))roll(['冒険者',b],'冒険者＋'+label);
+const checks=[['スカウト',[['器用度','技巧'],['敏捷度','運動'],['知力','観察']]],['レンジャー',[['器用度','技巧'],['敏捷度','運動'],['知力','観察']]],['セージ',[['知力','知識']]],['バード',[['知力','見識']]],['アルケミスト',[['知力','知識']]],['ライダー',[['器用度','技巧'],['敏捷度','運動'],['知力','観察'],['知力','知識']]],['ジオマンサー',[['知力','観察']]],['ウォーリーダー',[['敏捷度','先制']]]];
 for(const [skill,rows] of checks)if(value[skill]>0)for(const [bonus,label] of rows)roll([skill,bonus],skill+label);
-for(const [skill,bonus,label] of [['デーモンルーラー','知力B','送還判定'],['バード','精神B','演奏判定'],['アルケミスト','知力B','賦術判定'],['ダークハンター','精神B','操気判定']])if(value[skill]>0)roll([skill,bonus],label);
+for(const [skill,bonus,label] of [['デーモンルーラー','知力','送還判定'],['バード','精神力','演奏判定'],['アルケミスト','知力','賦術判定'],['ダークハンター','精神力','操気判定']])if(value[skill]>0)roll([skill,bonus],label);
 const strategy=value['ウォーリーダー']>0&&Object.entries(raw).some(([k,v])=>/^craftCommand\d+$/.test(k)&&/軍師の知略|軍略/.test(String(v)));
-if(strategy)roll(['ウォーリーダー','知力B',1],'ウォーリーダー先制/軍略');
+if(strategy)roll(['ウォーリーダー','知力',1],'ウォーリーダー先制/軍略');
 roll(['先制判定'],'先制判定');
 roll(['魔物知識'],'魔物知識');
 if(value['レンジャー']>0)commands.push('','### ■薬草','k10[13]+{薬草} 【救命草】','k0[13]+{薬草} 【魔香草】');
-commands.push('','＊＊＊抵抗・戦利品＊＊＊','2d+{生命抵抗} 【生命抵抗】','2d+{精神抵抗} 【精神抵抗】','2d+{冒険者}+{生命B}>=(0-{HP}) 【生死判定／HP0以下で使用・1ゾロは達成値0として確認】','2d+{戦利品} 【戦利品決定】','2d+('+num(raw['defenseTotal'+defense+'Eva'])+'+{回避}) 【回避判定】');
+commands.push('','＊＊＊抵抗・戦利品＊＊＊','2d+{生命抵抗} 【生命抵抗】','2d+{精神抵抗} 【精神抵抗】','2d+{冒険者}+(({生命力}+{生命力増強})/6)>=(0-{HP}) 【生死判定／HP0以下で使用・1ゾロは達成値0として確認】','2d+{戦利品} 【戦利品決定】','2d+('+num(raw['defenseTotal'+defense+'Eva'])+'+{回避}) 【回避判定】');
 const usableMagic=magic.filter(([l,k])=>num(raw['lv'+k])>0||(k==='Wiz'&&value[l]>0));
 if(usableMagic.length)commands.push('','### ■魔法系',...usableMagic.map(([l,k])=>'2d+('+num(raw['magicPower'+k])+'+{魔力修正}) 【'+l+'／行使判定】'));
 for(const spell of spells){
