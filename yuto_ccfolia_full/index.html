@@ -520,20 +520,7 @@ function readSheet(text){
  const comboHeader=comboRows.find(r=>r[0]==='コンボ名')||[];
  const timingColumn=comboHeader.indexOf('タイミング');
  const difficultyColumn=comboHeader.indexOf('難易度'),limitColumn=comboHeader.indexOf('制限');
- const combos=comboRows.filter(r=>r[0]!=='コンボ名').map(r=>({name:decodeSheet(r[0]),refs:effectRefs(r[1]),skill:r[2],hit:r[3],attack:r[4],target:r[5],range:r[6],cost:r[7],condition:String(r[8]||'').replace(/([%％])\s*(?:↑|[～〜~]\s*$)/g,'$1以上'),note:decodeSheet(r[9]||''),timing:timingColumn>=0?r[timingColumn]||'':'',difficulty:difficultyColumn>=0?r[difficultyColumn]||'':'',limit:limitColumn>=0?r[limitColumn]||'':''}));
- for(const combo of combos){
-  const note=combo.note.normalize('NFKC');
-  if(!combo.hit?.trim())for(const line of note.split(/\r?\n/)){
-   const match=line.match(/^\s*(.*?)\s*【(?:命中|攻撃|白兵|射撃|RC)(?:判定)?】/i);
-   if(match&&parseComboHit(match[1])){combo.hit=match[1].trim();combo.noteHit=true;break;}
-  }
-  if(!combo.attack?.trim()){
-   const match=note.match(/D10\s*([+\-][\dD+\-\s]+)\s*【ダメージ(?:判定)?】/i);
-   if(match&&parseComboAttack(match[1]))combo.attack=match[1].replace(/\s/g,'').replace(/^\+/,'');
-  }
-  if(!combo.range)combo.range=note.match(/射程[:：]\s*([^、,\n]+)/)?.[1]?.trim()||'';
-  if(!combo.target)combo.target=note.match(/対象[:：]\s*([^、,\n]+)/)?.[1]?.trim()||'';
- }
+ const combos=comboRows.filter(r=>r[0]!=='コンボ名').map(r=>({name:decodeSheet(r[0]),refs:effectRefs(r[1]),skill:r[2],hit:r[3],attack:r[4],target:r[5],range:r[6],cost:r[7],condition:String(r[8]||'').replace(/([%％])\s*(?:↑|[～〜~]\s*$)/g,'$1以上'),note:'',timing:timingColumn>=0?r[timingColumn]||'':'',difficulty:difficultyColumn>=0?r[difficultyColumn]||'':'',limit:limitColumn>=0?r[limitColumn]||'':''}));
  const concentrates=effects.filter(effect=>normalizedName(effect.name).startsWith('C:'));
  if(concentrates.length===1&&!effects.some(effect=>normalizedName(effect.name)==='C')){
   for(const combo of combos)combo.refs=combo.refs.map(ref=>normalizedName(ref)==='C'?concentrates[0].name:ref);
@@ -785,16 +772,6 @@ function refreshSingleEffects(sheet=readSheet($('loadedSheetText').value)){
  });updateSingleEffectStatus();refreshFallingChild(sheet);return sheet;
 }
 function updateSingleEffectStatus(){const list=$('singleEffectList');$('singleEffectStatus').textContent=`${list.querySelectorAll('input').length}エフェクト／${list.querySelectorAll('input:checked').length}件選択中` ;}
-// Display filtering only: keep the original note available to formula extraction.
-function comboDisplayNote(note){
- return String(note||'').split(/\r?\n/).filter(line=>{
-  const normalized=line.normalize('NFKC').trim();
-  const match=normalized.match(/^(?:侵蝕(?:率|値)?\s*)?\d+%\s*(?:未満|以上|以下|超|時|～|~|↑|↓)\s*[:：]\s*(.+)$/);
-  if(!match)return true;
-  const clauses=match[1].split(/[,、／/｜|]/).map(x=>x.trim()).filter(Boolean);
-  return !clauses.length||!clauses.every(x=>/^(?:(?:攻撃力|ダイス|判定(?:ダイス|D)|C(?:L)?値|クリティカル値|達成値(?:修正)?|ガード(?:値)?|装甲(?:値)?|行動値)\s*[:：]?\s*[+＋\-−ーｰ]?\s*\d+(?:個|点|D(?:10)?)?|\d+体)$/.test(x));
- }).join('\n').trim();
-}
 function conditionAllowed(c,stage){const m=c.match(/(\d+)[%％](以上|未満|以下)/);return !m||(m[2]==='以上'?stage>=Number(m[1]):m[2]==='以下'?stage<=Number(m[1]):stage<Number(m[1]));}
 // Only the first numeric dice term is imported; bonuses, skill and C stay tool-calculated.
 function comboBaseDice(hit){
@@ -1088,7 +1065,7 @@ function defenseComparison(sheet,combo,stage,weapon){
  return {summary,hasTotals,note:displayNote.trim(),messages:messages.map(message=>message+(details.length?' 内訳：'+details.join('／'):''))};
 }
 function createTextPalette(sheet,rule,selectedWeapon,endDecoration='✿･･･････●･･･････✿･･･････●･･･････✿',startDecoration='✿･･･････○･･･････✿･･･････○･･･････✿',conditionMode='combined',titleLeft='◤',titleRight='◢',includeEncroachment=true){
- sheet={...sheet,combos:sheet.combos.map(combo=>completeComboData(sheet,combo))};
+ sheet={...sheet,combos:sheet.combos.map(combo=>completeComboData(sheet,{...combo,note:''}))};
  const origin=rule==='origin'||(rule==='auto'&&sheet.origin);const stages=origin?[{label:'80%未満',at:0,b:0},{label:'80%以上',at:80,b:1},{label:'100%以上',at:100,b:2}]:[{label:'100%未満',at:0,b:0},{label:'100%以上',at:100,b:1}];
  if(!origin&&sheet.combos.some(c=>/80[%％](?:以上|未満)/.test(c.condition))){stages[0].label='80%未満';stages.splice(1,0,{label:'80%以上',at:80,b:0});}
  const warnings=new Set(['試作：自然文の効果を完全には解釈できません。生成式と原文を照合し、未反映の補正は手入力してください。']),issueGroups=new Map(),lines=[],entries=[],seen=new Set(),groups=new Map();
@@ -1140,8 +1117,6 @@ function createTextPalette(sheet,rule,selectedWeapon,endDecoration='✿･･･
    const fallbackGroup=groups.get(fallbackKey);
    fallbackGroup.summaries.push(`▼${stage.label}`,...conditionEffectLines(fallbackHit?[`ダイス：${hitDiceWithEncroachment(fallbackHit.dice,includeEncroachment)}`,`C値${fallbackHit.critical}`,`達成値${fallbackHit.fixed>=0?'+':''}${fallbackHit.fixed}`]:[],fallbackAttack!==null?[`攻撃力：${fallbackAttack}`]:[],[]));
    if(defense?.summary.length)fallbackGroup.summaries.push(...defense.summary.map(line=>'|'+line+'|'));
-   const displayNote=comboDisplayNote(defense?.note??combo.note);
-   if(displayNote)fallbackGroup.summaries.push(...displayNote.split(/\r?\n/));
    if(fallbackHit)fallbackGroup.rolls.push(`(${hitDiceWithEncroachment(fallbackHit.dice,includeEncroachment)})DX${fallbackHit.critical}${fallbackHit.fixed>=0?'+':''}${fallbackHit.fixed} 【${shortComboName(combo.name)}／${stage.label}／命中判定】`);
    else if(combo.hit?.trim())addIssue(combo.name,stage.label,'コンボ欄','命中式の読み取り',combo.hit,'コンボ欄の命中式も解釈できないため、命中ロールは生成していません。','コンボ欄の命中式を確認するか、手入力で式を指定してください。');
    const fixedCounter=!fallbackHit&&combo.refs.some(ref=>sheet.effects.some(effect=>normalizedName(effect.name)===normalizedName(ref)&&/ダメージ時反撃|反撃ダメージ/.test(effect.effect)));
