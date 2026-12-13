@@ -263,7 +263,7 @@
 <input type="text" id="comboEndDecoration" value="✿･･･････●･･･････✿･･･････●･･･････✿" style="width:100%;padding:10px 12px;background:var(--ink);color:var(--text);border:1px solid var(--line);border-radius:7px;font-family:var(--mono)">
 </div></details>
   </div>
-<label class="opt">条件の出力 <select id="textConditionMode"><option value="combined">条件をまとめる</option><option value="separate">条件別に分ける</option></select></label>
+<label class="opt">条件の出力 <select id="textConditionMode"><option value="combined">条件をまとめる</option><option value="separate" selected>条件別に分ける</option></select></label>
 <label class="opt"><input type="checkbox" id="textIncludeEncroachment" checked>命中式に侵蝕Bを入れる</label>
 <details class="converter-disclosure"><summary>武器・単体エフェクト</summary><div class="converter-stack">
 <div id="fallingChildControls" hidden><label class="opt">神の落し子の対象<select id="fallingChildTarget"><option value="">自動判別（対象の記載がない場合は選択）</option></select></label><p class="hint">100%以上で、通常の侵蝕率補正に加えて選択エフェクトのLv+2。対象がアイテム説明に記載されていない場合はここで選択してください。デモンズシードの対象からは推測しません。</p></div>
@@ -353,7 +353,7 @@
 <label>コンボ名の右装飾<input id="manualTitleRight" list="comboTitleRightOptions" value="◢" autocomplete="off"></label>
 </div>
 <label>補足（任意・改行可）<textarea id="manualNotes" style="min-height:85px" placeholder="コンボ外効果や使用条件など"></textarea></label>
-<label>条件の出力<select id="manualConditionMode"><option value="combined">条件をまとめる</option><option value="separate">条件別に分ける</option></select></label>
+<label>条件の出力<select id="manualConditionMode"><option value="combined">条件をまとめる</option><option value="separate" selected>条件別に分ける</option></select></label>
 <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="manualIncludeEncroachment" checked style="width:auto">命中式に侵蝕Bを入れる</label>
 <p class="hint">OFFの場合、ダイス欄に入力済みの侵蝕Bも命中式から外します。変更後は再生成してください。</p>
 <div class="actions"><button class="btn-go" id="manualGenerate">チャパレを生成</button><button class="btn-ghost" id="manualAppend">生成して出力末尾に追加</button></div>
