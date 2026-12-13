@@ -785,6 +785,16 @@ function refreshSingleEffects(sheet=readSheet($('loadedSheetText').value)){
  });updateSingleEffectStatus();refreshFallingChild(sheet);return sheet;
 }
 function updateSingleEffectStatus(){const list=$('singleEffectList');$('singleEffectStatus').textContent=`${list.querySelectorAll('input').length}エフェクト／${list.querySelectorAll('input:checked').length}件選択中` ;}
+// Display filtering only: keep the original note available to formula extraction.
+function comboDisplayNote(note){
+ return String(note||'').split(/\r?\n/).filter(line=>{
+  const normalized=line.normalize('NFKC').trim();
+  const match=normalized.match(/^(?:侵蝕(?:率|値)?\s*)?\d+%\s*(?:未満|以上|以下|超|時|～|~|↑|↓)\s*[:：]\s*(.+)$/);
+  if(!match)return true;
+  const clauses=match[1].split(/[,、／/｜|]/).map(x=>x.trim()).filter(Boolean);
+  return !clauses.length||!clauses.every(x=>/^(?:(?:攻撃力|ダイス|判定(?:ダイス|D)|C(?:L)?値|クリティカル値|達成値(?:修正)?|ガード(?:値)?|装甲(?:値)?|行動値)\s*[:：]?\s*[+＋\-−ーｰ]?\s*\d+(?:個|点|D(?:10)?)?|\d+体)$/.test(x));
+ }).join('\n').trim();
+}
 function conditionAllowed(c,stage){const m=c.match(/(\d+)[%％](以上|未満|以下)/);return !m||(m[2]==='以上'?stage>=Number(m[1]):m[2]==='以下'?stage<=Number(m[1]):stage<Number(m[1]));}
 // Only the first numeric dice term is imported; bonuses, skill and C stay tool-calculated.
 function comboBaseDice(hit){
@@ -1130,7 +1140,7 @@ function createTextPalette(sheet,rule,selectedWeapon,endDecoration='✿･･･
    const fallbackGroup=groups.get(fallbackKey);
    fallbackGroup.summaries.push(`▼${stage.label}`,...conditionEffectLines(fallbackHit?[`ダイス：${hitDiceWithEncroachment(fallbackHit.dice,includeEncroachment)}`,`C値${fallbackHit.critical}`,`達成値${fallbackHit.fixed>=0?'+':''}${fallbackHit.fixed}`]:[],fallbackAttack!==null?[`攻撃力：${fallbackAttack}`]:[],[]));
    if(defense?.summary.length)fallbackGroup.summaries.push(...defense.summary.map(line=>'|'+line+'|'));
-   const displayNote=defense?.note??combo.note;
+   const displayNote=comboDisplayNote(defense?.note??combo.note);
    if(displayNote)fallbackGroup.summaries.push(...displayNote.split(/\r?\n/));
    if(fallbackHit)fallbackGroup.rolls.push(`(${hitDiceWithEncroachment(fallbackHit.dice,includeEncroachment)})DX${fallbackHit.critical}${fallbackHit.fixed>=0?'+':''}${fallbackHit.fixed} 【${shortComboName(combo.name)}／${stage.label}／命中判定】`);
    else if(combo.hit?.trim())addIssue(combo.name,stage.label,'コンボ欄','命中式の読み取り',combo.hit,'コンボ欄の命中式も解釈できないため、命中ロールは生成していません。','コンボ欄の命中式を確認するか、手入力で式を指定してください。');
@@ -1219,7 +1229,7 @@ function createTextPalette(sheet,rule,selectedWeapon,endDecoration='✿･･･
     const registeredAttack=parseComboAttack(combo.attack);
     if(registeredAttack!==null){
      outputAttack=registeredAttack;
-     rolls.push(`(命中判定の十の位+1)D10${damageDice&&!/D/i.test(registeredAttack)?'+'+damageDice+'D10':''}${/^[+\-]/.test(registeredAttack)?'':'+'}${registeredAttack}+(コンボ外効果を入力) 【${shortComboName(combo.name)}／ダメージ判定】`);
+     rolls.push(`(命中判定の十の位+1)D10${damageDice&&!/D/i.test(registeredAttack)?'+'+damageDice+'D10':''}${/^[+\-]/.test(registeredAttack)?'':'+'}${registeredAttack} 【${shortComboName(combo.name)}／ダメージ判定】`);
      const comparisonWeapon=prior?prior.attack:wa;
      const constants=constantAttackBonus(sheet,combo,stage);
      const priorBonus=priorAttackBonuses(sheet,combo,stage);
@@ -1236,10 +1246,10 @@ function createTextPalette(sheet,rule,selectedWeapon,endDecoration='✿･･･
      const computedTerm=weaponAttack?`(${computedAttack}+使用している武器攻撃力)`:String(computedAttack);
      outputAttack=!weaponAttack&&computedWeapon!==null?String(computedAttack+computedWeapon):computedTerm;
      if(!weapon&&created.length>1)warnings.add(`「${combo.name}／${stage.label}」：作成武器・ヴィークルが複数あるため、使用武器を選択してください。`);
-     rolls.push(`(命中判定の十の位+1)D10${damageDice?'+'+damageDice+'D10':''}+${computedTerm}${computedWeapon===null?'':(computedWeapon>=0?'+':'')+computedWeapon}${attackTerms.map(t=>'+'+t).join('')}+(コンボ外効果を入力) 【${shortComboName(combo.name)}／ダメージ判定】`);
+     rolls.push(`(命中判定の十の位+1)D10${damageDice?'+'+damageDice+'D10':''}+${computedTerm}${computedWeapon===null?'':(computedWeapon>=0?'+':'')+computedWeapon}${attackTerms.map(t=>'+'+t).join('')} 【${shortComboName(combo.name)}／ダメージ判定】`);
      warnings.add(`「${shortComboName(combo.name)}／${stage.label}」：コンボ欄の攻撃力が未記載または読取不能のため、エフェクトから計算しました。`);
     }
-    if(wa===null&&registeredAttack===null)warnings.add(`「${combo.name}」：武器未指定。武器やコンボ外効果を「(コンボ外効果を入力)」に入力してください。`);
+    if(wa===null&&registeredAttack===null)warnings.add(`「${combo.name}」：武器未指定。使用する武器の攻撃力を確認し、必要な武器・コンボ外効果の補正をダメージ式に加えてください。`);
    }
    if(incomplete){body.push('※効果の適用条件・追加補正を確認してください。');warnings.add(`「${combo.name}」：条件付き効果等は説明を確認して手入力してください。`);}
    const external=externalComboNotes(sheet,combo,stage);
